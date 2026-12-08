@@ -435,11 +435,44 @@ static void jent_xdrbg256_generate_block(struct jent_sha_ctx *ctx, uint8_t *dst,
 	 * The insertion of the V' is done at the end of this function for the
 	 * next finalization of the reseeding. α is defined to be empty.
 	 */
-	encode = JENT_XDRBG_DRNG_ENCODE_N(ctx->initially_seeded);
-	ctx->initially_seeded = 1;
-	jent_sha3_update(ctx, &encode, 1);
-	jent_shake256_set_digestsize(ctx, JENT_XDRBG_SIZE_STATE);
-	jent_sha3_final(ctx, jent_block_next_state);
+	/*
+	 * JENT_XDRBG_ACVP_TESTING_CHECK resolves to 1 unconditionally in
+	 * production mode.
+	 *
+	 * However, for ACVP testing mode, this checks whethr the ACVP harness
+	 * set ctx->test_no_seed_data to 1 and then skips this block. Skipping
+	 * this block implies that **no** reseeding is applied before the
+	 * generate operation. This is expected during ACVP testing as
+	 * ACVP performs the following operation:
+	 *
+	 * instantiate
+	 * generate
+	 * generate
+	 *
+	 * The ACVP harness must set ctx->test_no_seed_data to 1 after the first
+	 * but before the 2nd generate call.
+	 */
+	if (JENT_XDRBG_ACVP_TESTING_CHECK) {
+		/* Finalize a reseeding by adding the encode data. */
+		encode = JENT_XDRBG_DRNG_ENCODE_N(ctx->initially_seeded);
+		ctx->initially_seeded = 1;
+		jent_sha3_update(ctx, &encode, 1);
+
+		/* Generate the new V as mandated after a reseed */
+		jent_shake256_set_digestsize(ctx, JENT_XDRBG_SIZE_STATE);
+		jent_sha3_final(ctx, jent_block_next_state);
+
+		/* Initialize the SHAKE state with the just calculated V */
+		jent_sha3_update(ctx, jent_block_next_state,
+				 JENT_XDRBG_SIZE_STATE);
+	}
+	/*
+	 * The else branch in testing mode is not needed here, because the
+	 * current SHAKE state already received V inserted into the state at the
+	 * end of this function of the last round. Thus, without reseeding to be
+	 * considered, the current SHAKE state is ready for generating data from
+	 * it.
+	 */
 
 	/*
 	 * XDRBG: generate
@@ -449,7 +482,6 @@ static void jent_xdrbg256_generate_block(struct jent_sha_ctx *ctx, uint8_t *dst,
 	 * V ← first |V| bits of T
 	 * Σ ← last ℓ bits of T
 	 */
-	jent_sha3_update(ctx, jent_block_next_state, JENT_XDRBG_SIZE_STATE);
 	encode = JENT_XDRBG_DRNG_ENCODE_N(2);
 	jent_sha3_update(ctx, &encode, 1);
 	/*

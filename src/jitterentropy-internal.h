@@ -460,6 +460,14 @@ struct jent_sha_ctx {
 	uint8_t digestsize;
 	uint8_t padding;
 	uint8_t initially_seeded:1;
+
+	/* See the comment in jent_xdrbg256_generate_block how that is used */
+#ifdef JENT_XDRBG_ACVP_TESTING
+	uint8_t test_no_seed_data:1;
+#define JENT_XDRBG_ACVP_TESTING_CHECK (!ctx->test_no_seed_data)
+#else /* JENT_XDRBG_ACVP_TESTING */
+#define JENT_XDRBG_ACVP_TESTING_CHECK (1)
+#endif /* JENT_XDRBG_ACVP_TESTING */
 };
 
 /*

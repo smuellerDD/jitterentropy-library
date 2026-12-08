@@ -68,6 +68,7 @@
  * Jitter RNG core: add UUID generation and update status printing
  * Jitter RNG core: try to pin the timer thread to one CPU
  * Jitter RNG core: add Linux kernel support header files and conditionally compile support code that is already offered by the Linux kernel
+ * ACVP testing: add test mode for XDRBG to allow successful testing of the XDRBG without adding a runtime security-critical interface
 
 3.7.0
  * Add secure memory implementation for Linux and {Net,Open,Free}BSD, MacOS and Windows
