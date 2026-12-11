@@ -447,7 +447,7 @@ static inline uint64_t jent_umod64(uint64_t dividend, uint64_t divisor)
 /* Here, not in jitterentropy-sha3.h: struct rand_data embeds it. */
 struct jent_sha_ctx {
 	uint64_t state[25];
-	size_t msg_len;
+	uint64_t msg_len;
 	uint8_t partial[JENT_SHA3_256_SIZE_BLOCK];
 	/* XDRBG scratch, in the collector's secure memory, not on the stack. */
 	uint8_t xdrbg_block[JENT_XDRBG_SIZE_STATE + JENT_SHA3_256_SIZE_DIGEST];
